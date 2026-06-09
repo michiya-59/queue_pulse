@@ -1,0 +1,47 @@
+# QueuePulse — Implementation Tasks (Phase 1)
+
+Foundation-First + Risk-First。各タスクはテスト可能な単位。
+
+- [ ] 1. gem 基盤
+  - [ ] 1.1 gemspec / Gemfile / version / zeitwerk-free require ツリー / Rakefile・test ランナー
+    - _Requirements: 非機能2_
+- [ ] 2. 設定層
+  - [ ] 2.1 `Configuration`(全属性・既定値・add_notifier・enabled_checks)
+    - _Requirements: US-1, US-3 閾値, 非機能_
+  - [ ] 2.2 `QueuePulse` エントリ(configure/config/reset/logger/check!)
+    - _Requirements: US-1, US-7.1_
+- [ ] 3. ドメイン
+  - [ ] 3.1 `Alert` 値オブジェクト(type/severity/title/message/context/fingerprint)
+    - _Requirements: US-2〜US-5_
+  - [ ] 3.2 `Source` 抽象 + レコード Struct 群、`Source::Fake`(テスト用)
+    - _Requirements: 非機能5_
+  - [ ] 3.3 `Source::SolidQueue`(実テーブル読み取り、available? 判定)
+    - _Requirements: US-2〜US-5, US-2.4_
+  - [ ] 3.4 `State`(Rails.cache ラッパ + MemoryStore フォールバック)
+    - _Requirements: US-2.2, US-3.3, 非機能3_
+- [ ] 4. チェック群(リスク高=ロジック中核)
+  - [ ] 4.1 `Checks::Failures`(高水位id・バースト集約)
+    - _Requirements: US-2_
+  - [ ] 4.2 `Checks::QueueLatency` / `Checks::QueueDepth`(cooldown)
+    - _Requirements: US-3_
+  - [ ] 4.3 `Checks::StuckJobs`
+    - _Requirements: US-4_
+  - [ ] 4.4 `Checks::WorkerLiveness`
+    - _Requirements: US-5_
+- [ ] 5. 通知層
+  - [ ] 5.1 `Notifiers::Base`(HTTPリトライ/タイムアウト/例外隔離) + `Test`
+    - _Requirements: US-6.5, US-6.6_
+  - [ ] 5.2 `Notifiers::Slack` / `Notifiers::Webhook` / `Notifiers::Email`
+    - _Requirements: US-6.2〜US-6.4_
+- [ ] 6. オーケストレーション
+  - [ ] 6.1 `Monitor`(チェック実行・cooldown 適用・配信・timeout・例外隔離)
+    - _Requirements: US-6.1, US-7.4, US-7.5_
+- [ ] 7. 実行系
+  - [ ] 7.1 `CheckJob` / rake task / `Railtie`(任意 poller スレッド)
+    - _Requirements: US-7.2, US-7.3_
+- [ ] 8. テスト(全チェック・State・Monitor・Notifier整形)
+  - _Requirements: 非機能5, 全US_
+- [ ] 9. ドキュメント/配布
+  - [ ] 9.1 README(install/config/positioning/waitlist CTA) + CHANGELOG + LICENSE(MIT)
+  - [ ] 9.2 waitlist LP(静的HTML)
+- [ ] 10. フェーズ2(後日): ホスト型 agent / Stripe / AI要約
