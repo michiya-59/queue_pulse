@@ -121,7 +121,19 @@ module QueuePulse
       latency = Checks::QueueLatency.new(QueuePulse.config, @source, @state).call
       assert_equal 1, latency.size
       assert_equal "mailers", latency.first.context[:queue_name]
-      assert_operator latency.first.context[:latency_seconds], :>=, 600
+      seconds = latency.first.context[:latency_seconds]
+      # Tight bound: ~700s. A timezone misread would show ±32400s, so this also
+      # guards against the UTC-vs-local bug.
+      assert_operator seconds, :>=, 600
+      assert_operator seconds, :<, 900
+    end
+
+    def test_fresh_ready_execution_does_not_falsely_alert
+      job = make_job(class_name: "FreshJob", queue_name: "default")
+      SolidQueue::ReadyExecution.create!(job: job, queue_name: "default", priority: 0, created_at: @now)
+      QueuePulse.config.queue_latency_threshold = 300
+      assert_empty Checks::QueueLatency.new(QueuePulse.config, @source, @state).call,
+                   "a just-enqueued job must not trigger latency (guards against timezone skew)"
     end
 
     def test_detects_stuck_job_from_real_tables

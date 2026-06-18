@@ -42,11 +42,14 @@ module QueuePulse
       end
 
       def queue_stats
-        rows = ::SolidQueue::ReadyExecution
-               .group(:queue_name)
-               .pluck(:queue_name, Arel.sql("COUNT(*)"), Arel.sql("MIN(created_at)"))
-        rows.map do |queue_name, depth, oldest|
-          QueueStat.new(queue_name: queue_name, depth: depth.to_i, oldest_enqueued_at: to_time(oldest))
+        # Use ActiveRecord calculations (not a raw MIN pluck) so created_at comes
+        # back as a properly time-zone-cast Time, not a naive DB string. Parsing
+        # the string ourselves would misread UTC timestamps as local time and
+        # invent a timezone-sized latency (e.g. +9h in JST).
+        depths = ::SolidQueue::ReadyExecution.group(:queue_name).count
+        oldest = ::SolidQueue::ReadyExecution.group(:queue_name).minimum(:created_at)
+        depths.map do |queue_name, depth|
+          QueueStat.new(queue_name: queue_name, depth: depth.to_i, oldest_enqueued_at: oldest[queue_name])
         end
       end
 
@@ -88,15 +91,6 @@ module QueuePulse
         failed_execution.error.to_s.lines.first.to_s.strip[0, 500]
       rescue StandardError
         "(error details unavailable)"
-      end
-
-      def to_time(value)
-        return value if value.is_a?(Time)
-        return nil if value.nil?
-
-        Time.parse(value.to_s)
-      rescue ArgumentError
-        nil
       end
     end
   end
