@@ -1,262 +1,292 @@
-# QueuePulse 公開・検証 完全手順書
+# 🚀 QueuePulse 公開ガイド(初心者版・上から順にコピペするだけ)
 
-> 目的: 作り終えた gem を ①GitHub公開 → ②RubyGems公開 → ③実Railsアプリで動作確認 →
-> ④LP公開 → ⑤発信して需要検証、までを迷わず実行する。
-> 所要: ①②③で約1〜2時間、④⑤で半日。コマンドはコピペで動くようにしてある。
+> **このガイドの読み方**
+> - 上から順に **パート1 → 5** をやるだけ。飛ばさない。考えない。
+> - グレーの枠は **コマンド**。コピーして、ターミナル(Macの「ターミナル」アプリ)に貼り付けて Enter。
+> - 各コマンドの後に **「✅ 成功の合図」** と **「❌ 詰まったら」** を書いてある。合図が出たら次へ。
+> - 🖱️ マークは **マウスで操作(ブラウザ)** する手順。
 >
-> ⚠️ 認証(GitHub / RubyGems ログイン)は **あなた自身の操作が必要**。該当箇所に「🔑要ログイン」と明記。
-> このセッション中に実行したい場合は、プロンプトに `! コマンド` と打てばここで実行できる。
+> **全体像(これだけ覚える)**
+> 1. GitHubにコードを置く → 2. 自分のPCで動作確認 → 3. RubyGemsで世界に公開 → 4. 宣伝ページを公開 → 5. 宣伝して反応を見る
+>
+> 所要時間: パート1〜3で約1時間、パート4〜5で半日。
 
 ---
 
-## 事前確認(✅ すでに完了済み)
+## 🧰 始める前に:アカウントを2つ作る(初回だけ・10分)
 
-私の方で以下を検証済み。あなたは確認するだけでOK:
-- [x] gem がビルドできる(`gem build queue_pulse.gemspec` 成功・警告なし)
-- [x] 単体テスト 34件 + **実Solid Queueスキーマに対する統合テスト 6件**、計40件すべてパス
-- [x] アダプタが solid_queue 1.4.0 の実テーブル/カラム/JSONエラー形式に一致
+すでに持っていれば飛ばしてOK。
 
-ローカルで再確認するなら:
+1. 🖱️ **GitHub**(コードの保管・公開先): https://github.com/signup → メールで登録
+2. 🖱️ **RubyGems**(gemの公開先): https://rubygems.org/sign_up → 登録 → **届いたメールのリンクをクリックして認証**(これを忘れると後で公開できません)
+
+> この2つができたら下に進みます。今はまだ何も設定しなくてOK。
+
+---
+
+## パート1:GitHubにコードを置く(5分・コマンド3つ)
+
+**やること:** 完成済みのコードを GitHub に公開する。
+
+### 手順1-1. プロジェクトの場所に移動
 ```bash
-cd queue_pulse
-bundle install
-bundle exec rake test     # 40 runs, 0 failures を確認
-gem build queue_pulse.gemspec
+cd /Users/e0195/重要/個人開発/queue_pulse
 ```
+✅ 成功の合図: 何も表示されずプロンプトが戻る(エラーが出なければOK)。
 
----
-
-## STEP 0: 公開前のプレースホルダ差し替え(5分・必須)
-
-実名・URLを自分のものに直す。対象ファイルと箇所:
-
-1. **`queue_pulse.gemspec`**
-   - `spec.authors` … 自分の名前/ハンドル
-   - `spec.email`(無ければ追加: `spec.email = ["you@example.com"]`)
-   - `spec.homepage` … 下記で決めるGitHub URL or 独自ドメイン
-2. **`README.md`** … GitHub URL、`https://queuepulse.dev`(LPのURL)を自分のものに
-3. **`landing/index.html`** … `<form action="...">` を自分のフォーム送信先に(STEP 4参照)、GitHub URL、ドメイン
-4. **`LICENSE.txt`** … `Copyright (c) 2026 <あなたの名前>`
-
-> gem名 `queue_pulse` が RubyGems で空いているか確認:
-> ```bash
-> gem search -r '^queue_pulse$'      # 出力が空 = 空いている / 既存表示 = 改名が必要
-> ```
-> 取られていたら、`queue_pulse` を別名(例 `solid_queue_pulse` / `sq_pulse`)に一括置換:
-> gemspec の `spec.name`、ディレクトリ名は変えず module 名 `QueuePulse` はそのままでOK
-> (gem名と require パスだけ合わせる。`lib/queue_pulse.rb` の require 名に注意)。
-
----
-
-## STEP 1: GitHub 公開 🔑要ログイン
-
-### 1-1. GitHub CLI にログイン(初回のみ)
+### 手順1-2. GitHubにログイン(初回だけ)
 ```bash
-gh auth login          # ブラウザが開く。GitHub.com → HTTPS → ブラウザ認証 を選ぶ
-gh auth status         # Logged in to github.com と出ればOK
+gh auth login
 ```
+そのあと、聞かれたら **キーボードの矢印キーで選んで Enter**:
+- `? What account do you want to log into?` → **GitHub.com**
+- `? What is your preferred protocol for Git operations?` → **HTTPS**
+- `? Authenticate Git with your GitHub credentials?` → **Yes**
+- `? How would you like to authenticate?` → **Login with a web browser**
+- 画面に出た **8桁のコード**(例 `A1B2-C3D4`)をメモ → Enter → ブラウザが開く → コードを貼り付け → **Authorize** をクリック
 
-### 1-2. リポジトリ作成 & push
-`queue_pulse/` は既に git 初期化・初回コミット済み。リモートを作って push するだけ:
+✅ 成功の合図: ターミナルに `✓ Logged in as あなたの名前` と出る。
+❌ 詰まったら: ブラウザが開かない場合は、表示されたURLを自分でブラウザに貼って開く。
+
+### 手順1-3. リポジトリを作って公開
 ```bash
-cd queue_pulse
-gh repo create queue_pulse --public --source=. --remote=origin \
-  --description "Immediate alerting & metrics for Solid Queue — no migration, no Datadog." --push
+gh repo create queue_pulse --public --source=. --remote=origin --push \
+  --description "Immediate alerting & metrics for Solid Queue — no migration, no Datadog."
 ```
-- 完了後、`https://github.com/<あなた>/queue_pulse` が公開される
-- CI(`.github/workflows/ci.yml`)が自動で走り、Ruby 3.1/3.2/3.3 でテストが緑になることを確認
+✅ 成功の合図: `✓ Created repository あなたの名前/queue_pulse on GitHub` と、push 完了のメッセージ。
+これで `https://github.com/あなたの名前/queue_pulse` がネット上に公開されました🎉
+❌ 詰まったら: `name already exists` と出たら、すでに同名がある合図。`queue_pulse` の部分を `queue_pulse-app` 等に変えて再実行。
 
-### 1-3. リポジトリの体裁(任意・推奨)
-- About欄に topics: `rails`, `solid-queue`, `activejob`, `monitoring`, `ruby-gem`
-- README上部にCIバッジを追加:
-  ```markdown
-  ![CI](https://github.com/<あなた>/queue_pulse/actions/workflows/ci.yml/badge.svg)
-  ```
+> 🖱️ 確認: ブラウザで `https://github.com/あなたの名前/queue_pulse` を開く。コードが見えればOK。
+> 数分待つと「Actions」タブで自動テストが緑のチェック✓になります(放置でOK)。
 
 ---
 
-## STEP 2: RubyGems 公開 🔑要ログイン
+## パート2:自分のPCで「本当に動く」か確認する(20分)
 
-### 2-1. アカウント & ログイン(初回のみ)
-1. https://rubygems.org でアカウント作成(MFA有効化を推奨/gemspecで必須化済み)
-2. ターミナルからサインイン:
-   ```bash
-   gem signin            # メール/パスワード/MFAコードを入力
-   ```
+**やること:** 練習用のRailsアプリを作り、わざと失敗するジョブを動かして、QueuePulseが通知を出すか確かめる。
+**公開前にここで自分の目で動作を見ておくと安心です。**
 
-### 2-2. 公開
+### 手順2-1. 通知の受け取り先(Slack)を用意する
+🖱️ Slackの通知URL(Webhook)を作ります:
+1. https://api.slack.com/apps を開く → **Create New App** → **From scratch**
+2. 適当な名前(例 `QueuePulse`)を入れ、自分のワークスペースを選んで **Create App**
+3. 左メニューの **Incoming Webhooks** → スイッチを **On**
+4. 下の **Add New Webhook to Workspace** → 通知を受けたいチャンネルを選び **Allow**
+5. 出てきた **Webhook URL**(`https://hooks.slack.com/services/...`)を **コピー**
+
+> Slackを使っていない場合: 代わりに https://webhook.site を開くと、その場で使い捨ての受信URLがもらえます。そのURLを下の `SLACK_WEBHOOK_URL` に使えば、ブラウザ上で通知の中身を確認できます。
+
+### 手順2-2. コピーしたURLを、ターミナルに記憶させる
+下の `ここに貼る` を、手順2-1でコピーしたURLに置き換えて実行:
 ```bash
-cd queue_pulse
-gem build queue_pulse.gemspec          # queue_pulse-0.1.0.gem ができる
-gem push queue_pulse-0.1.0.gem         # RubyGemsへ公開
+export SLACK_WEBHOOK_URL="ここに貼る"
 ```
-- 数分で `https://rubygems.org/gems/queue_pulse` に出る
-- 確認: 新しいディレクトリで `gem install queue_pulse` が通るか
+✅ 成功の合図: 何も表示されずプロンプトが戻る。
+（このターミナルを閉じると消えます。閉じたらこの手順をやり直してください）
 
-### 2-3. バージョン運用(今後)
-- コードを直したら `lib/queue_pulse/version.rb` を上げ、`CHANGELOG.md` に追記 → `gem build` → `gem push`
-- git tag も切る: `git tag v0.1.0 && git push --tags`
-
-> 💡 公開を急がないなら、STEP 3(実アプリ検証)を先に済ませてから push してもよい。
-
----
-
-## STEP 3: 実Railsアプリでの動作確認(最重要・実機検証)
-
-私はテスト環境(in-memory)で検証済みだが、**実際に稼働するワーカー込みで通すのはここが初めて**。
-新規のRails 8アプリで「わざと失敗するジョブ」を流し、Slackに通知が来ることを確認する。
-
-### 3-1. 検証用アプリを作る
+### 手順2-3. 練習用Railsアプリを作る
 ```bash
 cd /tmp
 rails new qp_demo --skip-test --database=sqlite3
 cd qp_demo
-bin/rails solid_queue:install      # Solid Queue を導入(config/queue.yml, db/queue_schema 等)
+bin/rails solid_queue:install
 bin/rails db:prepare
 ```
+✅ 成功の合図: 最後に `qp_demo` の中にファイルが生成され、エラーなくプロンプトが戻る。
+❌ 詰まったら: `rails: command not found` なら先に `gem install rails` を実行。
 
-### 3-2. QueuePulse を組み込む(公開前は path 指定で)
-```ruby
-# Gemfile
-gem "solid_queue"
-gem "queue_pulse", path: "/Users/e0195/重要/個人開発/queue_pulse"   # 公開後は path: を消すだけ
-```
+### 手順2-4. QueuePulseを組み込む
+まず、Gemfileの一番下に2行追加します。下のコマンドをそのまま実行(自動で追記します):
 ```bash
+cat >> Gemfile <<'RUBY'
+
+gem "queue_pulse", path: "/Users/e0195/重要/個人開発/queue_pulse"
+RUBY
 bundle install
 ```
-```ruby
-# config/initializers/queue_pulse.rb
+✅ 成功の合図: `Bundle complete!` と表示される。
+
+次に、設定ファイルを作ります。下をそのまま実行(ファイルを自動作成します):
+```bash
+cat > config/initializers/queue_pulse.rb <<'RUBY'
 QueuePulse.configure do |config|
   config.add_notifier QueuePulse::Notifiers::Slack.new(webhook_url: ENV["SLACK_WEBHOOK_URL"])
   config.environment_label = Rails.env
-  # 検証を早くするため閾値を小さく
-  config.queue_latency_threshold = 5
+  config.queue_latency_threshold = 5   # 検証用に短く
   config.stuck_job_threshold     = 5
 end
+RUBY
 ```
+✅ 成功の合図: プロンプトが戻る。
 
-> Slack Incoming Webhook URL の作り方: Slack → Apps → "Incoming Webhooks" → チャンネル選択 → URL発行。
-> それを `export SLACK_WEBHOOK_URL=https://hooks.slack.com/...` で環境変数に。
-> (Slackが無ければ検証は Webhook notifier + `https://webhook.site` の使い捨てURLでもOK)
-
-### 3-3. わざと失敗するジョブを用意
-```ruby
-# app/jobs/boom_job.rb
+### 手順2-5. わざと失敗するジョブを作る
+下をそのまま実行(ジョブを自動作成します):
+```bash
+cat > app/jobs/boom_job.rb <<'RUBY'
 class BoomJob < ApplicationJob
   queue_as :default
-  def perform = raise "intentional boom for QueuePulse test"
+  def perform
+    raise "intentional boom for QueuePulse test"
+  end
 end
+RUBY
 ```
 
-### 3-4. ワーカーを起動して失敗を発生させる
-ターミナルA(ワーカー):
+### 手順2-6. 動かして確認(ターミナルを2つ使います)
+
+**ターミナル①(ワーカーを動かし続ける)** — 今のターミナルでそのまま:
 ```bash
-SLACK_WEBHOOK_URL=https://hooks.slack.com/... bin/jobs    # Solid Queue ワーカー起動
+bin/jobs
 ```
-ターミナルB(ジョブ投入 → チェック実行):
+✅ 成功の合図: ログが流れ始め、起動したまま止まる(これは正常。閉じないでこのまま放置)。
+
+**ターミナル②(新しいタブ/ウィンドウを開く)** — Macなら `Cmd+T` で新規タブ:
 ```bash
-bin/rails runner 'BoomJob.perform_later'     # 失敗ジョブを投入(数秒で failed に入る)
-sleep 5
-SLACK_WEBHOOK_URL=https://hooks.slack.com/... bin/rails queue_pulse:check
-# → "[QueuePulse] delivered N alert(s)" と表示され、Slackに 🔴 Job failed が届けば成功
+cd /tmp/qp_demo
+export SLACK_WEBHOOK_URL="ここに貼る"        # ① と同じURLをもう一度
+bin/rails runner 'BoomJob.perform_later'    # 失敗するジョブを投入
+sleep 6
+bin/rails queue_pulse:check                 # チェックを手動実行
 ```
+✅ **成功の合図(ここがゴール):** ターミナル②に `[QueuePulse] delivered 1 alert(s)` と表示され、**Slack(またはwebhook.site)に 🔴 Job failed: BoomJob の通知が届く。**
 
-### 3-5. 定期実行に載せる(本番想定)
-```yaml
-# config/recurring.yml
-queue_pulse_check:
-  class: QueuePulse::CheckJob
-  schedule: every minute
-```
-これで毎分自動チェックされる。✅ ここまで通れば「実アプリで動く」ことが実証完了。
+これが出たら「実アプリで本当に動く」ことが確認できました🎉
+❌ 詰まったら:
+- 通知が来ない → ターミナル①の `bin/jobs` が動いたままか確認。`SLACK_WEBHOOK_URL` をターミナル②でも設定したか確認。
+- `delivered 0` → 6秒待っても失敗が記録されていないだけ。もう一度 `bin/rails queue_pulse:check` を実行。
 
-### 3-6. 後片付け
+### 手順2-7. 後片付け
+ターミナル①で `Ctrl+C`(ワーカー停止)→ どちらのターミナルでも:
 ```bash
 cd /tmp && rm -rf qp_demo
 ```
 
 ---
 
-## STEP 4: ランディングページ(LP)公開 + フォーム接続
+## パート3:RubyGemsに公開する(世界中が `gem install` できる)(10分)
 
-`landing/index.html` を公開し、waitlist登録を受けられるようにする。
+**やること:** gemをRubyGemsに登録し、誰でも使えるようにする。
 
-### 4-1. フォーム送信先を用意(無料・どれか1つ)
-- **Formspree**(最簡単): https://formspree.io で登録 → フォーム作成 → `https://formspree.io/f/xxxx` を取得
-  → `landing/index.html` の `<form action="...">` をそのURLに差し替え
-- **Tally / Buttondown / ConvertKit** でも可(メール文化なら Buttondown が後の配信に便利)
+### 手順3-1. プロジェクトに戻る
+```bash
+cd /Users/e0195/重要/個人開発/queue_pulse
+```
 
-### 4-2. デプロイ(どれか1つ)
-- **GitHub Pages**(無料・最速):
-  ```bash
-  # landing/ を公開する。例: docs/ に置く運用、または gh-pages ブランチ
-  # 手早くやるなら Settings → Pages → Source: main /(root) で landing を index にする調整が要る。
-  # シンプルには Vercel/Netlify が楽(下記)
-  ```
-- **Vercel**(推奨・独自ドメイン簡単):
-  ```bash
-  npm i -g vercel
-  cd landing && vercel        # 案内に従う。数十秒で https://xxx.vercel.app が発行される
-  ```
-- **Netlify**: netlify.com にディレクトリをドラッグ&ドロップでも可
+### 手順3-2. 名前が空いているか確認
+```bash
+gem search -r '^queue_pulse$'
+```
+✅ 空いている合図: **何も表示されない**(または該当なし)。→ そのまま次へ。
+❌ 既に表示されたら: 名前が取られています。下の「名前を変える場合」を実施してから次へ。
 
-### 4-3. 独自ドメイン(任意)
-- `queuepulse.dev` 等を取得 → Vercel/Netlify に紐付け。README/LP のURLを更新。
+<details><summary>📛 名前を変える場合だけ開く</summary>
+
+`queue_pulse` を別名(例 `solid_queue_pulse`)にします。コマンド1つで置換:
+```bash
+NEW=solid_queue_pulse
+sed -i '' "s/queue_pulse/$NEW/g" queue_pulse.gemspec
+git mv queue_pulse.gemspec "$NEW.gemspec"
+```
+(`module QueuePulse` は変えなくてOK。gem名だけ変わります)
+</details>
+
+### 手順3-3. RubyGemsにログイン(初回だけ)
+```bash
+gem signin
+```
+聞かれたら、RubyGemsの **メール / パスワード** を入力。MFAを設定していれば **6桁コード** も入力。
+✅ 成功の合図: `Signed in.` と表示される。
+❌ 詰まったら: アカウント登録メールの**認証リンクを踏んでいない**と弾かれます。メールを確認。
+
+### 手順3-4. 公開する
+```bash
+gem build queue_pulse.gemspec
+gem push queue_pulse-0.1.0.gem
+```
+✅ 成功の合図: `Successfully registered gem: queue_pulse (0.1.0)` と表示される。
+これで `https://rubygems.org/gems/queue_pulse` に公開されました🎉
+❌ 詰まったら: `403` が出たら、`gem signin` のやり直し or メール認証を確認。
+
+> 🖱️ 確認: ブラウザで `https://rubygems.org/gems/queue_pulse` を開く。表示されればOK。
 
 ---
 
-## STEP 5: 発信して需要を検証(★最重要)
+## パート4:宣伝用ページ(LP)を公開する(15分)
 
-ここが本番。**コードの完成 ≠ 需要の証明**。実際に開発者の反応を測る。
+**やること:** `landing/index.html` をネットに出し、登録メールを集められるようにする。
 
-### 5-1. 出す場所(無料・開発者が集まる)
-| 媒体 | やり方 | 効果 |
-|---|---|---|
-| **Ruby Weekly** | https://rubyweekly.com/ の "suggest a link" でGitHub URLを送る | Rails層に直撃 |
-| **r/rails** | Redditで「I built an open-source alerting gem for Solid Queue」 | 当事者が多い |
-| **r/ruby** | 同上 | 補完 |
-| **Dev.to** | 「Solid Queue has no alerting — so I built QueuePulse」記事 | SEO資産になる |
-| **Hacker News** | Show HN: QueuePulse — alerting for Rails Solid Queue | 当たれば爆発 |
-| **X / Bluesky** | デモGIF付きで投稿、#RubyOnRails | 拡散 |
-| **Rails Discord / 各種Slack** | #gems や #show-and-tell に | 初期ユーザー |
+### 手順4-1. 登録フォームの送信先を作る(Formspree)
+🖱️ メール登録を受け取る箱を用意します:
+1. https://formspree.io/ で登録(GitHubアカウントでログイン可)
+2. **+ New Form** → 名前を付けて作成
+3. 表示された送信先URL(`https://formspree.io/f/xxxxxxx`)をコピー
 
-### 5-2. 投稿テンプレ(コピペ可・調整して)
-> **タイトル**: Show HN / r/rails: QueuePulse — Solid Queue が持っていない「ジョブ失敗の即時通知」を足すgem
+### 手順4-2. LPにそのURLを貼る
+下の `フォームURL` を手順4-1のURLに置き換えて実行(自動で書き換えます):
+```bash
+cd /Users/e0195/重要/個人開発/queue_pulse
+sed -i '' 's|https://formspree.io/f/your-id|フォームURL|' landing/index.html
+```
+✅ 成功の合図: プロンプトが戻る。
+
+### 手順4-3. Vercelで公開する
+```bash
+npm install -g vercel        # 初回だけ。少し時間がかかる
+cd /Users/e0195/重要/個人開発/queue_pulse/landing
+vercel
+```
+聞かれたら基本 **Enter連打でOK**(初回はブラウザでVercelログインを求められる→ GitHubで許可)。
+✅ 成功の合図: `Production: https://xxxx.vercel.app` のようなURLが表示される。**そのURLがあなたのLP**🎉
+❌ 詰まったら: `npm: command not found` なら https://nodejs.org から Node.js を入れる。
+
+> 🖱️ 確認: 表示されたURLをブラウザで開く。ページが見え、メール入力して送信 → Formspreeに届けばOK。
+
+---
+
+## パート5:発信して「需要があるか」確かめる(★ここが本番)
+
+**やること:** 作ったものを開発者に見せて、反応(スター・登録)を集める。
+**コードが完成しても、欲しい人がいるかはここで初めて分かります。**
+
+### 手順5-1. まず1か所に投稿してみる(r/rails)
+🖱️ Redditの r/rails に投稿:
+1. https://www.reddit.com/r/rails/ → **Create Post**
+2. タイトルと本文に下をコピペ(URLは自分のGitHub/LPに):
+
+> **タイトル:** I built an open-source gem that adds failure alerting to Solid Queue
 >
-> Rails 8標準の Solid Queue は、公式の Mission Control にアラートも履歴メトリクスもありません。
-> ジョブが失敗しても気づけず、かといって Datadog は小規模には過剰。
-> そこで、Solid Queueのテーブルを読むだけ(マイグレーション不要)で、失敗・滞留・スタック・ワーカー死を
-> Slack/メール/Webhookに即通知するOSS gemを作りました。
-> GitHub: <URL> / 2分で導入できます。フィードバック歓迎です🙏
+> **本文:** Rails 8's Solid Queue has no built-in alerting — Mission Control lets you *look* at jobs but won't tell you when they fail, stall, or back up. Datadog felt like overkill for my app, so I built **QueuePulse**: it reads Solid Queue's tables (no migration, no extra service) and pings Slack/email/webhook the moment something breaks.
+> GitHub: `https://github.com/あなたの名前/queue_pulse`
+> It installs in 2 minutes. Would love feedback 🙏
 
-### 5-3. 測る指標(2〜4週間)と判断ゲート
-| 指標 | 計測 | Phase 2(課金)に進む目安 |
-|---|---|---|
-| GitHub Star | リポジトリ | 100+ で関心あり |
-| gem ダウンロード | rubygems.org/gems/queue_pulse | 週次で伸びる |
-| waitlist登録 | フォーム集計 | **50+ で本物の需要シグナル** |
-| Issue/反応の質 | 「これ欲しかった」「課金するから〇〇して」 | 質的に強い声 |
+### 手順5-2. 慣れてきたら他にも(同じ文面でOK)
+- 🖱️ **Ruby Weekly**: https://rubyweekly.com/ の下部「Suggest a link」にGitHub URLを送る(Rails層に直接届く)
+- 🖱️ **X (Twitter)**: デモのスクショ付きで投稿、`#RubyOnRails` を付ける
+- 🖱️ **Dev.to**: 「Solid Queue has no alerting, so I built QueuePulse」というタイトルで記事(検索流入の資産になる)
 
-- 🟢 **反応が強い** → フェーズ2(ホスト型ダッシュボード+Stripe+AI要約)へ。`docs/requirements.md` のフェーズ2を起こす。
-- 🟡 **そこそこ** → 機能追加(対応通知先・メトリクス)して再発信。
-- 🔴 **薄い** → 同じ基盤で別のRailsの痛みにピボット(`research/00_FINAL_DECISION.md` の検証ファースト戦略どおり、損失は最小)。
+### 手順5-3. 2〜4週間、数字を見る
+下の数字を週1で記録:
+| 見る数字 | どこで見る |
+|---|---|
+| GitHubスター数 | リポジトリのページ右上 |
+| gemダウンロード数 | `https://rubygems.org/gems/queue_pulse` |
+| メール登録数 | Formspreeの管理画面 |
 
----
-
-## セキュリティ/運用の注意
-- **Webhook URL・APIキーは絶対にコミットしない**(必ずENV経由。`.gitignore` 済み)
-- gem は読み取り専用クエリのみ・例外隔離済み。だが本番投入前に STEP 3 で必ず実機確認を。
-- RubyGems は MFA 必須化済み。サインインデバイスを無くさないこと。
-
-## トラブルシュート
-- `gem push` で 403 → `gem signin` 後にMFA、メール認証済みか確認。
-- CIが赤 → `bundle exec rake test` をローカルで再現。Ruby版差なら `.github/workflows/ci.yml` の matrix を調整。
-- 実アプリで通知が来ない → ①`bin/jobs` 起動中か ②`failed_executions` に行が入ったか(`bin/rails runner 'p SolidQueue::FailedExecution.count'`)③ENVのWebhook URL ④閾値を小さくしたか。
+### 手順5-4. 次の一手を決める(判断の目安)
+- 🟢 **メール登録50件以上 / 「これ欲しかった」の声** → 有料版(ホスト型ダッシュボード)を作る価値あり。私に「フェーズ2を始めて」と言ってください。
+- 🟡 **そこそこ反応** → 通知先や機能を足して、もう一度発信。
+- 🔴 **ほぼ反応なし** → 落ち込まなくてOK。同じ土台で別のRailsの悩みに作り替えられます(損失は最小設計)。私に相談してください。
 
 ---
 
-## いま着手する順番(おすすめ)
-1. **STEP 3(実アプリ検証)** を先にやる ← 公開前に「本当に動く」を自分の目で確認
-2. STEP 0 のプレースホルダ差し替え
-3. STEP 1(GitHub)→ STEP 2(RubyGems)
-4. STEP 4(LP)→ STEP 5(発信・検証)
+## ❓ よくある質問
+- **Q. お金はかかる?** → GitHub・RubyGems・Formspree・Vercel すべて無料枠で始められます。独自ドメインだけ任意で年1,000〜2,000円ほど。
+- **Q. 途中で間違えた/閉じてしまった** → どのパートも最初からやり直して大丈夫です。コードは壊れません。
+- **Q. 名前(作者名)を自分のものにしたい** → 公開後でOK。`queue_pulse.gemspec` の `spec.authors` を自分の名前に変えて、`version.rb` を `0.1.1` に上げ、パート3-4をもう一度。
+- **Q. 一緒にやってほしい** → このチャットで `! gh auth login` のように `!` を付けて打つと、その場で実行できます。ログイン後の `gh repo create` や `gem push` は私がコマンドを流せます。
+
+---
+
+### まず最初にやること
+**パート1の手順1-1から、順番にコピペしていってください。** 詰まったら、出たエラーをそのまま私に貼ってくれれば一緒に直します。
