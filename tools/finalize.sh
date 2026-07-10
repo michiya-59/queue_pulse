@@ -27,5 +27,7 @@ gem build queue_pulse.gemspec
 echo
 echo "Done. Next:"
 echo "  git add -A && git commit -m 'Finalize launch URLs'"
-echo "  gh repo create michiya-59/queue_pulse --public --source=. --push"
+echo "  # create empty public repo michiya-59/queue_pulse on github.com, then:"
+echo "  git remote add origin git@github.com:michiya-59/queue_pulse.git"
+echo "  git push -u origin main"
 echo "  gem push queue_pulse-*.gem"
