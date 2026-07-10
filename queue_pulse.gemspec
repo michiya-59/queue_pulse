@@ -5,7 +5,7 @@ require_relative "lib/queue_pulse/version"
 Gem::Specification.new do |spec|
   spec.name = "queue_pulse"
   spec.version = QueuePulse::VERSION
-  spec.authors = ["QueuePulse"]
+  spec.authors = ["Michiya Suzuki"]
   spec.summary = "Immediate alerting + metrics for Solid Queue background jobs."
   spec.description = <<~DESC
     QueuePulse reads Solid Queue's existing tables (read-only, no migration) and
@@ -13,11 +13,13 @@ Gem::Specification.new do |spec|
     It fills the gap left by Mission Control Jobs, which has no alerting and no
     historical metrics — without making you run Datadog.
   DESC
-  spec.homepage = "https://github.com/queue-pulse/queue_pulse"
+  spec.homepage = "https://github.com/michiya-59/queue_pulse"
   spec.license = "MIT"
   spec.required_ruby_version = ">= 3.1.0"
 
   spec.metadata["homepage_uri"] = spec.homepage
+  spec.metadata["source_code_uri"] = spec.homepage
+  spec.metadata["bug_tracker_uri"] = "#{spec.homepage}/issues"
   spec.metadata["changelog_uri"] = "#{spec.homepage}/blob/main/CHANGELOG.md"
   spec.metadata["rubygems_mfa_required"] = "true"
 
