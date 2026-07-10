@@ -21,7 +21,7 @@ Delivered to **Slack, email, or any webhook**.
 
 > Status: early. The free gem (this repo) is the open-source core. A hosted dashboard with
 > historical metrics and AI failure summaries is on the roadmap —
-> **[join the waitlist »](https://queuepulse.dev)**.
+> **[join the waitlist »](https://queue-pulse.vercel.app)**.
 
 ## Install
 
